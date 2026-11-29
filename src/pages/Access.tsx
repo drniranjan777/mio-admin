@@ -7,7 +7,9 @@ import type { AccessRow } from '../lib/types';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
-const PERMS = ['view', 'book', 'reschedule', 'cancel'] as const;
+const PERMS = ['view', 'book', 'reschedule', 'cancel', 'availability'] as const;
+/** "availability" (15 Nov 2026): may switch the doctor's Auto / Manual / Unavailable status. */
+const PERM_LABEL: Record<string, string> = { availability: 'change availability' };
 
 export function Access() {
   const [params, setParams] = useSearchParams();
@@ -77,7 +79,7 @@ export function Access() {
                               disabled={p === 'view' || busy}
                               onChange={() => togglePerm(r, p)}
                             />
-                            {p}
+                            {PERM_LABEL[p] ?? p}
                           </label>
                         ))}
                       </div>

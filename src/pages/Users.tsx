@@ -165,6 +165,28 @@ const PROFILE_FIELDS: [string, string][] = [
   ['division', 'Division'],
 ];
 
+const SOCIAL_LABEL: [string, string][] = [
+  ['whatsapp', 'WhatsApp'],
+  ['youtube', 'YouTube'],
+  ['linkedin', 'LinkedIn'],
+  ['instagram', 'Instagram'],
+  ['facebook', 'Facebook'],
+];
+
+/**
+ * Social links saved in the app (15 Nov 2026: they were never shown here).
+ * WhatsApp is a mobile number; the rest are web links. Only http(s) links
+ * become clickable.
+ */
+export function socialLinks(social: unknown): { label: string; text: string; href: string | null }[] {
+  const s = (social ?? {}) as Record<string, unknown>;
+  return SOCIAL_LABEL.filter(([k]) => typeof s[k] === 'string' && (s[k] as string).trim() !== '').map(([k, label]) => {
+    const text = (s[k] as string).trim();
+    if (k === 'whatsapp') return { label, text: `+91 ${text}`, href: /^\d{10}$/.test(text) ? `https://wa.me/91${text}` : null };
+    return { label, text, href: /^https?:\/\//i.test(text) ? text : null };
+  });
+}
+
 /**
  * Moves the user's login to a new number (e.g. a doctor who lost the old SIM
  * and called support). Every session is signed out; the user is notified.
@@ -314,6 +336,20 @@ function UserDrawer({ id, onClose, onChanged, onOpenUser }: { id: string; onClos
                         <span>{fee}</span>
                       </li>
                     )}
+                    {socialLinks(p.social).map((l) => (
+                      <li key={l.label}>
+                        <span className="muted">{l.label}</span>
+                        <span className="clamp">
+                          {l.href ? (
+                            <a href={l.href} target="_blank" rel="noopener noreferrer">
+                              {l.text}
+                            </a>
+                          ) : (
+                            l.text
+                          )}
+                        </span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
                 <div>
@@ -347,7 +383,7 @@ function UserDrawer({ id, onClose, onChanged, onOpenUser }: { id: string; onClos
                               {a.with?.name || '—'}
                             </span>
                             <span>
-                              <Badge value={a.status} /> <span className="muted">{a.permissions.join(', ')}</span>
+                              <Badge value={a.status} /> <span className="muted">{a.permissions.map((p) => PERM_LABEL[p] ?? p).join(', ')}</span>
                             </span>
                           </li>
                         ))}
@@ -364,7 +400,8 @@ function UserDrawer({ id, onClose, onChanged, onOpenUser }: { id: string; onClos
   );
 }
 
-const RECEPTION_PERMS = ['book', 'reschedule', 'cancel'] as const;
+const RECEPTION_PERMS = ['book', 'reschedule', 'cancel', 'availability'] as const;
+const PERM_LABEL: Record<string, string> = { availability: 'change availability' };
 
 /** Pre-registers an app user; they sign in with OTP on this mobile and finish registration. */
 function AddUser({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
@@ -372,7 +409,8 @@ function AddUser({ onClose, onCreated }: { onClose: () => void; onCreated: (id: 
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [doctorIds, setDoctorIds] = useState<Set<string>>(new Set());
-  const [perms, setPerms] = useState<Set<string>>(new Set(['book']));
+  // Changing the doctor's availability is on by default (15 Nov 2026).
+  const [perms, setPerms] = useState<Set<string>>(new Set(['book', 'availability']));
   const [doctorQuery, setDoctorQuery] = useState('');
   const q = useDebounced(doctorQuery, 300);
   const doctors = useApi(
@@ -464,7 +502,7 @@ function AddUser({ onClose, onCreated }: { onClose: () => void; onCreated: (id: 
                 {RECEPTION_PERMS.map((p) => (
                   <label key={p} className={`chip ${perms.has(p) ? 'on' : ''}`}>
                     <input type="checkbox" checked={perms.has(p)} onChange={() => setPerms((s) => flip(s, p))} />
-                    {p}
+                    {PERM_LABEL[p] ?? p}
                   </label>
                 ))}
               </div>

@@ -8,19 +8,28 @@ import { Button } from './ui';
 const RULES = { maxBytes: 2 * 1024 * 1024, minWidth: 720, minHeight: 300, minRatio: 1.6, maxRatio: 3.2 };
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-function readSize(file: File): Promise<{ width: number; height: number }> {
+/**
+ * Reads the image as a `data:` address. Corrections of 15 Nov 2026: the live
+ * site's security header allows images from `data:` but not `blob:`, so a
+ * `blob:` preview made every file look unreadable ("Banner image is not
+ * getting loaded").
+ */
+export function readDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('This file could not be read'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function readSize(file: Blob): Promise<{ width: number; height: number }> {
+  const src = await readDataUrl(file);
+  return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
-      resolve({ width: img.naturalWidth, height: img.naturalHeight });
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = () => {
-      reject(new Error('This file is not a readable image'));
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => reject(new Error('This file is not a readable image'));
+    img.src = src;
   });
 }
 

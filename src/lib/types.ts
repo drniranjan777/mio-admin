@@ -62,13 +62,33 @@ export interface ReportResult {
   truncated: boolean;
 }
 
+/** A report in the catalogue; the panel also gets who it is for (15 Nov 2026). */
+export interface ReportDef {
+  type: string;
+  title: string;
+  audience?: 'doctor' | 'mr';
+  panelOnly?: boolean;
+}
+
 export interface ReportFilters {
-  reports: { type: string; title: string }[];
+  reports: ReportDef[];
   companies: string[];
   mrs: Person[];
   doctors: Person[];
   specialties: string[];
   cities: string[];
+  states?: string[];
+}
+
+/** Admin downloads shown in the panel before saving (SM summary, consultation report). */
+export interface ExportReport {
+  title: string;
+  period: string;
+  columns: { key: string; label: string }[];
+  rows: Record<string, string | number | null>[];
+  truncated?: boolean;
+  total?: number;
+  sheets?: { title: string; columns: { key: string; label: string }[]; rows: Record<string, string | number | null>[] }[];
 }
 
 export interface Person {
@@ -160,6 +180,8 @@ export interface Conference {
   city?: string;
   specialty?: string;
   logoUrl?: string;
+  /** Set when the logo was uploaded (15 Nov 2026); `logoUrl` is then its address. */
+  logoKey?: string;
   website?: string;
   description?: string;
   status: 'draft' | 'published' | 'cancelled';
