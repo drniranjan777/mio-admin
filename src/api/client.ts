@@ -85,12 +85,14 @@ export function refreshOnce(): Promise<boolean> {
   return refreshing;
 }
 
-type Query = Record<string, string | number | boolean | undefined | null>;
+type Query = Record<string, string | number | boolean | string[] | undefined | null>;
 
 function url(path: string, query?: Query) {
   const u = new URL(BASE + path);
   for (const [k, v] of Object.entries(query ?? {})) {
-    if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
+    // Lists become repeated parameters (?state=A&state=B).
+    if (Array.isArray(v)) for (const item of v) u.searchParams.append(k, String(item));
+    else if (v !== undefined && v !== null && v !== '') u.searchParams.set(k, String(v));
   }
   return u.toString();
 }

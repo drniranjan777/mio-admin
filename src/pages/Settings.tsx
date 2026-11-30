@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 
 import { api } from '../api/client';
 import { Button, Card, Field, Loadable } from '../components/ui';
-import type { SupportSettings } from '../lib/types';
+import type { SocialPages, SocialSettings, SupportSettings } from '../lib/types';
 import { useAction } from '../lib/useAction';
 import { useApi } from '../lib/useApi';
 
@@ -12,6 +12,7 @@ export function Settings() {
     <>
       <h1 className="page-title">Settings</h1>
       <Loadable state={state}>{(s) => <SupportForm initial={s} onSaved={state.reload} />}</Loadable>
+      <SocialSection />
     </>
   );
 }
@@ -56,6 +57,74 @@ function SupportForm({ initial, onSaved }: { initial: SupportSettings; onSaved: 
           <Field label="Support email · Receptionists" error={fields['emails.receptionist']}>
             <input type="email" required value={form.receptionist} onChange={set('receptionist')} />
           </Field>
+        </div>
+        <div>
+          <Button type="submit" busy={busy}>
+            Save
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+const SOCIAL_FIELDS: [keyof SocialPages, string, string][] = [
+  ['whatsapp', 'WhatsApp', 'https://whatsapp.com/channel/…'],
+  ['youtube', 'YouTube', 'https://youtube.com/@…'],
+  ['linkedin', 'LinkedIn', 'https://www.linkedin.com/company/…'],
+  ['instagram', 'Instagram', 'https://instagram.com/…'],
+  ['facebook', 'Facebook', 'https://facebook.com/…'],
+];
+const APPS: ['mr' | 'doctor', string][] = [
+  ['mr', 'MR app'],
+  ['doctor', 'Doctor & receptionist app'],
+];
+
+/**
+ * Mio Doctors' own social media pages (Corrections of 30 Nov 2026): the
+ * social buttons on MR profiles open these; doctors get their own set.
+ * Empty = that button is greyed in the app.
+ */
+function SocialSection() {
+  const state = useApi(() => api.get<SocialSettings>('/admin/settings/social'), []);
+  return <Loadable state={state}>{(s) => <SocialForm initial={s} onSaved={state.reload} />}</Loadable>;
+}
+
+function SocialForm({ initial, onSaved }: { initial: SocialSettings; onSaved: () => void }) {
+  const [form, setForm] = useState(() => ({
+    mr: Object.fromEntries(SOCIAL_FIELDS.map(([k]) => [k, initial.mr[k] ?? ''])) as Record<keyof SocialPages, string>,
+    doctor: Object.fromEntries(SOCIAL_FIELDS.map(([k]) => [k, initial.doctor[k] ?? ''])) as Record<keyof SocialPages, string>,
+  }));
+  const { run, busy, fields } = useAction();
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const clean = (set: Record<string, string>) => Object.fromEntries(Object.entries(set).map(([k, v]) => [k, v.trim() || null]));
+    if (await run(() => api.put('/support/social', { mr: clean(form.mr), doctor: clean(form.doctor) }), 'Social media pages saved')) onSaved();
+  }
+
+  return (
+    <Card title="Mio Doctors social media pages">
+      <form className="stack" onSubmit={submit}>
+        <p className="muted small m0">
+          The social buttons in the apps open these pages. MRs cannot change them. Leave a link empty to grey out that button. https:// links only.
+        </p>
+        <div className="form-grid">
+          {APPS.map(([app, label]) => (
+            <div key={app} className="stack">
+              <h4 className="m0">{label}</h4>
+              {SOCIAL_FIELDS.map(([key, name, hint]) => (
+                <Field key={key} label={name} error={fields[`${app}.${key}`]}>
+                  <input
+                    type="url"
+                    value={form[app][key]}
+                    placeholder={hint}
+                    onChange={(e) => setForm((f) => ({ ...f, [app]: { ...f[app], [key]: e.target.value } }))}
+                  />
+                </Field>
+              ))}
+            </div>
+          ))}
         </div>
         <div>
           <Button type="submit" busy={busy}>

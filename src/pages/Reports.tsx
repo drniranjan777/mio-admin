@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -28,10 +28,11 @@ export function Reports() {
   const [to, setTo] = useState(shiftDays(30));
   const [doctorId, setDoctorId] = useState('');
   const [mrId, setMrId] = useState('');
-  const [company, setCompany] = useState('');
-  const [specialty, setSpecialty] = useState('');
+  // Tick-box filters: several companies / specialties / states (30 Nov 2026).
+  const [company, setCompany] = useState<string[]>([]);
+  const [specialty, setSpecialty] = useState<string[]>([]);
   const [city, setCity] = useState('');
-  const [state, setState] = useState('');
+  const [state, setState] = useState<string[]>([]);
   const query = { from, to, doctorId, mrId, company, specialty, city, state };
   const [shown, setShown] = useState<{ type: string; query: typeof query } | null>(null);
   const { run, busy } = useAction();
@@ -84,15 +85,15 @@ export function Reports() {
                   </label>
                   <label className="field">
                     <span className="field-label">Company</span>
-                    <Select value={company} onChange={setCompany} options={f.companies.map((c) => ({ value: c, label: c }))} placeholder="All companies" />
+                    <MultiSelect values={company} onChange={setCompany} options={f.companies} all="All companies" noun="companies" />
                   </label>
                   <label className="field">
                     <span className="field-label">Specialty</span>
-                    <Select value={specialty} onChange={setSpecialty} options={f.specialties.map((s) => ({ value: s, label: s }))} placeholder="All specialties" />
+                    <MultiSelect values={specialty} onChange={setSpecialty} options={f.specialties} all="All specialties" noun="specialties" />
                   </label>
                   <label className="field">
                     <span className="field-label">State</span>
-                    <Select value={state} onChange={setState} options={(f.states ?? []).map((s) => ({ value: s, label: s }))} placeholder="All states" />
+                    <MultiSelect values={state} onChange={setState} options={f.states ?? []} all="All states" noun="states" />
                   </label>
                   <label className="field">
                     <span className="field-label">City</span>
@@ -119,7 +120,61 @@ export function Reports() {
   );
 }
 
-function ReportView({ type, query }: { type: string; query: Record<string, string> }) {
+/**
+ * Dropdown with a tick box per value; nothing ticked = all. Shows
+ * "All states", the one chosen, or "3 states".
+ */
+export function MultiSelect({ values, onChange, options, all, noun }: { values: string[]; onChange: (v: string[]) => void; options: string[]; all: string; noun: string }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  const shown = options.filter((o) => o.toLowerCase().includes(q.trim().toLowerCase()));
+  const toggle = (o: string) => onChange(values.includes(o) ? values.filter((v) => v !== o) : [...values, o]);
+  const label = values.length === 0 ? all : values.length === 1 ? values[0] : `${values.length} ${noun}`;
+  return (
+    <div className="multi-select" ref={box}>
+      <button type="button" className="multi-select-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className={values.length ? '' : 'muted'}>{label}</span>
+        <span aria-hidden>▾</span>
+      </button>
+      {open && (
+        <div className="multi-select-panel" role="listbox" aria-multiselectable>
+          {options.length > 8 && <input autoFocus placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />}
+          <div className="multi-select-options">
+            {shown.map((o) => (
+              <label key={o} className="multi-select-option">
+                <input type="checkbox" checked={values.includes(o)} onChange={() => toggle(o)} />
+                <span>{o}</span>
+              </label>
+            ))}
+            {!shown.length && <span className="muted small">Nothing matches.</span>}
+          </div>
+          <div className="row between multi-select-foot">
+            <button type="button" className="link-button" onClick={() => onChange([])}>
+              Clear (all)
+            </button>
+            <button type="button" className="link-button" onClick={() => setOpen(false)}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReportView({ type, query }: { type: string; query: Record<string, string | string[]> }) {
   const state = useApi(() => api.get<ReportResult>(`/reports/${type}`, query), [type]);
   return (
     <Loadable state={state}>

@@ -268,6 +268,20 @@ export interface SupportSettings {
   emails: { mr: string; doctor: string; receptionist: string };
 }
 
+/** Mio Doctors' own social media pages, per app (30 Nov 2026). */
+export interface SocialPages {
+  whatsapp: string | null;
+  youtube: string | null;
+  linkedin: string | null;
+  instagram: string | null;
+  facebook: string | null;
+}
+
+export interface SocialSettings {
+  mr: SocialPages;
+  doctor: SocialPages;
+}
+
 export interface AuditRow {
   id: string;
   at: string;
