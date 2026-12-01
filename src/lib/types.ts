@@ -1,3 +1,6 @@
+/** "rescheduled": the doctor's side set another time (confirmed); "rejected": request declined. */
+export type AppointmentStatus = 'pending' | 'approved' | 'rescheduled' | 'rejected' | 'cancelled' | 'completed';
+
 export type Role = 'doctor' | 'mr' | 'receptionist';
 
 export interface AdminUser {
@@ -111,7 +114,7 @@ export interface UserLink {
 export interface Dashboard {
   users: { doctor: number; mr: number; receptionist: number; inactive: number; deleted: number };
   newUsersLast7Days: number;
-  appointmentsToday: Partial<Record<'pending' | 'approved' | 'completed' | 'cancelled', number>>;
+  appointmentsToday: Partial<Record<AppointmentStatus, number>>;
   upcomingNext7Days: number;
   openTickets: number;
   pendingAccessRequests: number;
@@ -163,7 +166,7 @@ export interface Appointment {
   startAt: string;
   date: string;
   timeLabel: string;
-  status: 'pending' | 'approved' | 'cancelled' | 'completed';
+  status: AppointmentStatus;
   purpose?: string;
   createdBy?: string;
   cancel?: { role: string; reason?: string };

@@ -72,7 +72,7 @@ export function Appointments() {
             <Select
               value={status}
               onChange={(v) => reset(() => setStatus(v))}
-              options={(['pending', 'approved', 'completed', 'cancelled'] as const).map((s) => ({ value: s, label: titleCase(s) }))}
+              options={(['pending', 'approved', 'rescheduled', 'completed', 'rejected', 'cancelled'] as const).map((s) => ({ value: s, label: titleCase(s) }))}
               placeholder="All statuses"
             />
           </>

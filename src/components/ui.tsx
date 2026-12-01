@@ -36,6 +36,7 @@ export function Button({
 const TONE: Record<string, string> = {
   active: 'green',
   approved: 'green',
+  rescheduled: 'green',
   paid: 'green',
   published: 'green',
   resolved: 'green',
@@ -50,6 +51,7 @@ const TONE: Record<string, string> = {
   closed: 'grey',
   expired: 'grey',
   cancelled: 'red',
+  rejected: 'red',
   failed: 'red',
   deleted: 'red',
 };

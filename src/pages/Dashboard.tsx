@@ -62,7 +62,7 @@ export function Dashboard() {
               </Card>
               <Card title="Today">
                 <ul className="kv">
-                  {(['pending', 'approved', 'completed', 'cancelled'] as const).map((s) => (
+                  {(['pending', 'approved', 'rescheduled', 'completed', 'rejected', 'cancelled'] as const).map((s) => (
                     <li key={s}>
                       <span className="muted">{s[0]!.toUpperCase() + s.slice(1)}</span>
                       <strong>{d.appointmentsToday[s] ?? 0}</strong>
