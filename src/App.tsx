@@ -17,6 +17,8 @@ import { Conferences } from './pages/Conferences';
 import { Content } from './pages/Content';
 import { Dashboard } from './pages/Dashboard';
 import { Faqs } from './pages/Faqs';
+import { Companies } from './pages/Companies';
+import { LocationsPage } from './pages/LocationsPage';
 import { Login } from './pages/Login';
 import { Recovery } from './pages/Recovery';
 import { Reports } from './pages/Reports';
@@ -73,6 +75,8 @@ export function App() {
               <Route path="appointments" element={guarded('appointments', <Appointments />)} />
               <Route path="conferences" element={guarded('conferences', <Conferences />)} />
               <Route path="banners" element={guarded('banners', <Banners />)} />
+              <Route path="locations" element={guarded('banners', <LocationsPage />)} />
+              <Route path="companies" element={guarded('settings', <Companies />)} />
               <Route path="banners/new" element={guarded('banners', <BannerForm />)} />
               <Route path="banners/:id/edit" element={guarded('banners', <BannerForm />)} />
               <Route path="billing" element={guarded('billing', <Billing />)} />

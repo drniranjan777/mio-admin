@@ -276,7 +276,7 @@ export function BannerPreview({ banner }: { banner: Pick<Banner, 'title' | 'desc
 
 // ---- Locations --------------------------------------------------------------------------
 
-function Locations() {
+export function Locations() {
   const [type, setType] = useState<'state' | 'city' | ''>('state');
   const [parentId, setParentId] = useState('');
   const [q, setQ] = useState('');
@@ -288,7 +288,7 @@ function Locations() {
 
   return (
     <Card
-      title="Locations"
+      title="States & Cities"
       actions={
         <>
           <input className="search" placeholder="Search name or alias" value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} aria-label="Search locations" />
@@ -304,12 +304,12 @@ function Locations() {
           {type === 'city' && (
             <Select value={parentId} onChange={(v) => (setParentId(v), setPage(1))} options={(states.data ?? []).map((s) => ({ value: s.id, label: s.name }))} placeholder="Any state" />
           )}
-          <Button onClick={() => setEditing('new')}>+ Add location</Button>
+          <Button onClick={() => setEditing('new')}>{type === 'state' ? '+ Add state' : '+ Add location'}</Button>
         </>
       }
     >
       <p className="muted small">
-        Doctors are matched by the state and city in their profile. Add common spellings as aliases (e.g. Bangalore → Bengaluru). Deactivate a location to stop matching it; delete only works when nothing uses it.
+        Active states are what the app offers in every State dropdown (doctor, MR and receptionist registration). Doctors are matched by the state and city in their profile. Add common spellings as aliases (e.g. Bangalore → Bengaluru). Deactivate a location to stop matching it; delete only works when nothing uses it.
       </p>
       <Loadable state={state}>
         {(rows) => (
@@ -334,6 +334,7 @@ function Locations() {
       {editing && (
         <LocationForm
           location={editing === 'new' ? null : editing}
+          defaultType={type === 'state' ? 'state' : 'city'}
           states={states.data ?? []}
           onClose={() => setEditing(null)}
           onSaved={() => {
@@ -347,11 +348,23 @@ function Locations() {
   );
 }
 
-function LocationForm({ location, states, onClose, onSaved }: { location: LocationRow | null; states: LocationRow[]; onClose: () => void; onSaved: () => void }) {
+function LocationForm({
+  location,
+  states,
+  defaultType = 'city',
+  onClose,
+  onSaved,
+}: {
+  location: LocationRow | null;
+  states: LocationRow[];
+  defaultType?: 'state' | 'city';
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const confirm = useConfirm();
   const [form, setForm] = useState({
     name: location?.name ?? '',
-    type: location?.type ?? 'city',
+    type: location?.type ?? defaultType,
     parentId: location?.parentId ?? '',
     code: location?.code ?? '',
     aliases: (location?.aliases ?? []).join(', '),
@@ -371,7 +384,17 @@ function LocationForm({ location, states, onClose, onSaved }: { location: Locati
 
   async function remove() {
     if (!location) return;
-    const ok = await confirm({ title: 'Delete location?', tone: 'danger', confirmLabel: 'Delete', message: <><strong>{location.name}</strong> is removed. Locations used by banners or with cities under them cannot be deleted — deactivate those instead.</> });
+    const message =
+      location.type === 'state' ? (
+        <>
+          <strong>{location.name}</strong> and all its cities are removed and the app stops offering it. Doctors and MRs who already chose it keep it on their profile. A state used by a banner cannot be deleted — deactivate it instead.
+        </>
+      ) : (
+        <>
+          <strong>{location.name}</strong> is removed. A city used by a banner cannot be deleted — deactivate it instead.
+        </>
+      );
+    const ok = await confirm({ title: `Delete ${location.type}?`, tone: 'danger', confirmLabel: 'Delete', message });
     if (ok && (await run(() => api.delete(`/admin/locations/${location.id}`).then(() => true), 'Location deleted')) === true) onSaved();
   }
 
