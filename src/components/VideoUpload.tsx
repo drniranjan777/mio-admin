@@ -37,7 +37,17 @@ export function VideoUpload({
       const res = await api.postFile<UploadedVideo>('/admin/uploads/videos', file, { purpose: 'banner' });
       onChange({ key: res.data.key, url: res.data.url });
     } catch (e) {
-      setProblem(e instanceof ApiError ? e.message : 'Upload failed — check your connection and try again');
+      // A web server that refuses a large file answers without CORS headers, so
+      // the browser reports it like a lost connection (26 Dec 2026).
+      const refused = e instanceof ApiError && (e.status === 413 || (e.code === 'NETWORK' && file.size > 2 * 1024 * 1024));
+      const size = (file.size / 1024 / 1024).toFixed(1);
+      setProblem(
+        refused
+          ? `The server did not accept this ${size} MB video. Its upload limit may be too low (it must allow 21 MB) — or the connection was lost.`
+          : e instanceof ApiError
+            ? e.message
+            : 'Upload failed — check your connection and try again',
+      );
     } finally {
       setBusy(false);
     }
